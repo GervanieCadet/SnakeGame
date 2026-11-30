@@ -1,0 +1,154 @@
+
+#include "raylib.h"
+
+const int width = 20;
+const int height = 20;
+const int cellSize = 30;
+
+int x = 10, y = 10;
+
+int foodX = 5, foodY = 5;
+
+int tailX[100], tailY[100];
+int nTail = 0;
+
+int score = 0;  
+
+enum eDirection { STOP = 0, LEFT, RIGHT, UP, DOWN };
+eDirection dir = STOP;
+
+bool gameOver = false;
+
+void Input() {
+    if (IsKeyPressed(KEY_A) && dir != RIGHT) dir = LEFT;
+    if (IsKeyPressed(KEY_D) && dir != LEFT) dir = RIGHT;
+    if (IsKeyPressed(KEY_W) && dir != DOWN) dir = UP;
+    if (IsKeyPressed(KEY_S) && dir != UP) dir = DOWN;
+}
+
+void SpawnFood() {
+    bool valid;
+    do {
+        valid = true;
+        foodX = GetRandomValue(0, width - 1);
+        foodY = GetRandomValue(0, height - 1);
+
+        for (int i = 0; i < nTail; i++) {
+            if (tailX[i] == foodX && tailY[i] == foodY) {
+                valid = false;
+                break;
+            }
+        }
+    } while (!valid);
+}
+
+void Logic() {
+    if (gameOver) return;
+
+    
+    if (nTail > 0) {
+        int prevX = tailX[0];
+        int prevY = tailY[0];
+        int prev2X, prev2Y;
+
+        tailX[0] = x;
+        tailY[0] = y;
+
+        for (int i = 1; i < nTail; i++) {
+            prev2X = tailX[i];
+            prev2Y = tailY[i];
+            tailX[i] = prevX;
+            tailY[i] = prevY;
+            prevX = prev2X;
+            prevY = prev2Y;
+        }
+    }
+
+    switch (dir) {
+        case LEFT: x--; break;
+        case RIGHT: x++; break;
+        case UP: y--; break;
+        case DOWN: y++; break;
+        default: break;
+    }
+
+    
+    if (x < 0 || x >= width || y < 0 || y >= height) {
+        gameOver = true;
+    }
+
+    
+    for (int i = 0; i < nTail; i++) {
+        if (tailX[i] == x && tailY[i] == y) {
+            gameOver = true;
+        }
+    }
+
+    
+    if (x == foodX && y == foodY) {
+        if (nTail < 100) nTail++;
+        score += 10;  
+        SpawnFood();
+    }
+}
+
+void DrawGame() {
+    BeginDrawing();
+    ClearBackground(BLACK);
+
+    if (gameOver) {
+        DrawText("GAME OVER", width * cellSize / 2 - 120, height * cellSize / 2 - 40, 40, RED);
+        DrawText("Press R to Restart", width * cellSize / 2 - 120, height * cellSize / 2 + 10, 20, WHITE);
+        DrawText(TextFormat("Final Score: %d", score), width * cellSize / 2 - 100, height * cellSize / 2 + 40, 20, WHITE);
+        EndDrawing();
+        return;
+    }
+
+    
+    DrawRectangle(foodX * cellSize, foodY * cellSize, cellSize, cellSize, RED);
+
+    
+    for (int i = 0; i < nTail; i++) {
+        DrawRectangle(tailX[i] * cellSize, tailY[i] * cellSize, cellSize, cellSize, DARKGREEN);
+    }
+
+   
+    DrawRectangle(x * cellSize, y * cellSize, cellSize, cellSize, GREEN);
+
+    
+    DrawText(TextFormat("Score: %d", score), 10, 10, 20, WHITE);
+
+    EndDrawing();
+}
+
+void ResetGame() {
+    x = width / 2;
+    y = height / 2;
+    nTail = 0;
+    dir = STOP;
+    gameOver = false;
+    score = 0; 
+
+    SpawnFood();
+}
+
+int main() {
+    InitWindow(width * cellSize, height * cellSize, "Snake Game");
+    SetTargetFPS(10);
+
+    SpawnFood();
+
+    while (!WindowShouldClose()) {
+
+        if (gameOver && IsKeyPressed(KEY_R)) {
+            ResetGame();
+        }
+
+        Input();
+        Logic();
+        DrawGame();
+    }
+
+    CloseWindow();
+    return 0;
+}
